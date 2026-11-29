@@ -434,6 +434,16 @@ data:
             echo 'trust_height = 0' >> "$config_file"
             echo 'trust_hash = ""' >> "$config_file"
         fi
+        # A seeds-only config has no [statesync] section. The substitutions
+        # below then match nothing and the script still logs success.
+        if ! grep -q '^\[statesync\]' "$config_file"; then
+            printf '\n[statesync]\nenable = false\nrpc_servers = ""\ntrust_height = 0\ntrust_hash = ""\n' >> "$config_file"
+        fi
+        {
+            printf 'statesync_rpc %s\n' "$rpc_server"
+            printf 'statesync_height %s\n' "$trust_height"
+            printf 'statesync_hash %s\n' "$trust_hash"
+        } > "$CHAIN_HOME/.rivot-statesync"
         
         log "Updating config.toml with state sync settings..." "$BLUE"
         sed -i.bak -E '/^\[statesync\]/,/^\[/{s|^(enable[[:space:]]+=[[:space:]]+).*$|\1true|;}' "$config_file"
@@ -454,6 +464,22 @@ data:
             return 0
         fi
         return 1
+    }
+
+    # Values the entrypoint must reapply. `gaiad init` rewrites config.toml,
+    # so seeds and state sync stored only in that file do not survive it.
+    record_bootstrap() {
+        local marker="$CHAIN_HOME/.rivot-bootstrap"
+        : > "$marker"
+        if [ -n "${SEEDS_LIST:-}" ]; then
+            printf 'seeds %s\n' "$SEEDS_LIST" >> "$marker"
+        fi
+        if [ -f "$CHAIN_HOME/.rivot-statesync" ]; then
+            cat "$CHAIN_HOME/.rivot-statesync" >> "$marker"
+        fi
+        if [ ! -s "$marker" ]; then
+            rm -f "$marker"
+        fi
     }
 
     main() {
@@ -496,6 +522,7 @@ data:
         configure_seeds
         configure_state_sync
         download_snapshot
+        record_bootstrap
         log "Setting final ownership..." "$BLUE"
         chown -R 1000:1000 "$CHAIN_HOME"
         
@@ -526,24 +553,122 @@ data:
         echo -e "${2:-$NC}$(date '+%Y-%m-%d %H:%M:%S') [ENTRYPOINT] $1${NC}"
     }
     
-    check_chain_init() {
-        if [ ! -f "$CONFIG_DIR/genesis.json" ] || [ ! -f "$CONFIG_DIR/config.toml" ]; then
-            log "Chain not properly initialized, initializing..." "$YELLOW"
-            
-            if ! "$DAEMON_NAME" init "validator" --chain-id "$CHAIN_ID" --home "$CHAIN_HOME" --overwrite; then
-                log "Failed to initialize chain" "$RED"
-                exit 1
-            fi
-            
-            log "Chain initialized successfully" "$GREEN"
-            
-            if [ -f "$CONFIG_DIR/genesis.json.downloaded" ]; then
-                log "Using downloaded genesis file..." "$BLUE"
-                mv "$CONFIG_DIR/genesis.json.downloaded" "$CONFIG_DIR/genesis.json"
-            fi
+    sed_escape() {
+        printf '%s' "$1" | sed -e 's/[&|\\]/\\&/g'
+    }
+
+    apply_seeds() {
+        local seeds escaped config
+        seeds="$1"
+        config="$CONFIG_DIR/config.toml"
+        escaped=$(sed_escape "$seeds")
+        if grep -q '^seeds = ' "$config"; then
+            sed -i "s|^seeds = .*|seeds = \"${escaped}\"|" "$config"
+        elif grep -q '^\[p2p\]' "$config"; then
+            sed -i "/^\[p2p\]/a seeds = \"${escaped}\"" "$config"
         else
-            log "Chain already initialized" "$GREEN"
+            printf '\n[p2p]\nseeds = "%s"\n' "$seeds" >> "$config"
         fi
+    }
+
+    apply_statesync() {
+        local rpc height hash config rpc_escaped hash_escaped
+        rpc="$1"
+        height="$2"
+        hash="$3"
+        config="$CONFIG_DIR/config.toml"
+        case "$height" in
+            ''|*[!0-9]*)
+                log "State sync trust height is not a number: $height" "$RED"
+                exit 1
+                ;;
+        esac
+        if ! grep -q '^\[statesync\]' "$config"; then
+            printf '\n[statesync]\nenable = false\nrpc_servers = ""\ntrust_height = 0\ntrust_hash = ""\n' >> "$config"
+        fi
+        rpc_escaped=$(sed_escape "$rpc")
+        hash_escaped=$(sed_escape "$hash")
+        sed -i -E '/^\[statesync\]/,/^\[/{s|^(enable[[:space:]]+=[[:space:]]+).*$|\1true|;}' "$config"
+        sed -i -E "/^\[statesync\]/,/^\[/{s|^(rpc_servers[[:space:]]+=[[:space:]]+).*\$|\\1\"${rpc_escaped}\"|;}" "$config"
+        sed -i -E "/^\[statesync\]/,/^\[/{s|^(trust_height[[:space:]]+=[[:space:]]+).*\$|\\1${height}|;}" "$config"
+        sed -i -E "/^\[statesync\]/,/^\[/{s|^(trust_hash[[:space:]]+=[[:space:]]+).*\$|\\1\"${hash_escaped}\"|;}" "$config"
+    }
+
+    # `init` always replaces config.toml and, with --overwrite, genesis.json.
+    # Put the verified genesis in place first, keep a full config the init
+    # container or a snapshot already wrote, then reapply seeds and state sync.
+    apply_bootstrap_marker() {
+        local marker="$CHAIN_HOME/.rivot-bootstrap"
+        if [ ! -f "$marker" ]; then
+            return 0
+        fi
+        if [ ! -f "$CONFIG_DIR/config.toml" ]; then
+            log "Bootstrap settings were recorded but config.toml is missing" "$RED"
+            exit 1
+        fi
+        local seeds="" rpc="" height="" hash=""
+        while IFS= read -r line || [ -n "$line" ]; do
+            case "$line" in
+                seeds\ *) seeds=${line#seeds } ;;
+                statesync_rpc\ *) rpc=${line#statesync_rpc } ;;
+                statesync_height\ *) height=${line#statesync_height } ;;
+                statesync_hash\ *) hash=${line#statesync_hash } ;;
+            esac
+        done < "$marker"
+        if [ -n "$seeds" ]; then
+            apply_seeds "$seeds"
+        fi
+        if [ -n "$rpc" ] || [ -n "$height" ] || [ -n "$hash" ]; then
+            apply_statesync "$rpc" "$height" "$hash"
+        fi
+        rm -f "$marker" "$CHAIN_HOME/.rivot-statesync"
+        log "Applied bootstrap settings onto config.toml" "$GREEN"
+    }
+
+    check_chain_init() {
+        if [ ! -f "$CONFIG_DIR/genesis.json" ] && [ -f "$CONFIG_DIR/genesis.json.downloaded" ]; then
+            log "Using downloaded genesis file..." "$BLUE"
+            mv "$CONFIG_DIR/genesis.json.downloaded" "$CONFIG_DIR/genesis.json"
+        fi
+
+        if [ -f "$CONFIG_DIR/genesis.json" ] && [ -f "$CONFIG_DIR/config.toml" ] && [ -f "$CONFIG_DIR/node_key.json" ]; then
+            log "Chain already initialized" "$GREEN"
+            apply_bootstrap_marker
+            return 0
+        fi
+
+        log "Chain not properly initialized, initializing..." "$YELLOW"
+        local config_backup="" genesis_backup=""
+        # proxy_app is written by the daemon, not by the chart's minimal seed
+        # file. Only a full config is worth keeping across init.
+        if [ -f "$CONFIG_DIR/config.toml" ] && grep -q '^proxy_app = ' "$CONFIG_DIR/config.toml"; then
+            config_backup="$CONFIG_DIR/config.toml.rivot-keep"
+            cp "$CONFIG_DIR/config.toml" "$config_backup"
+        fi
+        if [ -f "$CONFIG_DIR/genesis.json" ]; then
+            genesis_backup="$CONFIG_DIR/genesis.json.rivot-keep"
+            cp "$CONFIG_DIR/genesis.json" "$genesis_backup"
+        fi
+        if ! "$DAEMON_NAME" init "validator" --chain-id "$CHAIN_ID" --home "$CHAIN_HOME" --overwrite; then
+            log "Failed to initialize chain" "$RED"
+            if [ -n "$genesis_backup" ] && [ -f "$genesis_backup" ]; then
+                mv "$genesis_backup" "$CONFIG_DIR/genesis.json"
+            fi
+            if [ -n "$config_backup" ] && [ -f "$config_backup" ]; then
+                mv "$config_backup" "$CONFIG_DIR/config.toml"
+            fi
+            exit 1
+        fi
+        if [ -n "$genesis_backup" ] && [ -f "$genesis_backup" ]; then
+            mv "$genesis_backup" "$CONFIG_DIR/genesis.json"
+            log "Restored genesis.json after init" "$GREEN"
+        fi
+        if [ -n "$config_backup" ] && [ -f "$config_backup" ]; then
+            mv "$config_backup" "$CONFIG_DIR/config.toml"
+            log "Restored config.toml after init" "$GREEN"
+        fi
+        log "Chain initialized successfully" "$GREEN"
+        apply_bootstrap_marker
     }
     
     configure_prometheus() {
