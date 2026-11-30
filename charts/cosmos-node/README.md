@@ -1,7 +1,7 @@
 # Cosmos Node Helm Chart
 
 [![Artifact Hub](https://img.shields.io/endpoint?url=https://artifacthub.io/badge/repository/cosmos-node)](https://artifacthub.io/packages/search?repo=cosmos-node)
-[![Helm Chart Version](https://img.shields.io/badge/chart-2.6.3-blue)](https://github.com/nodeify-eth/helm-charts)
+[![Helm Chart Version](https://img.shields.io/badge/chart-2.6.4-blue)](https://github.com/nodeify-eth/helm-charts)
 
 A professional, production-ready Helm chart for deploying Cosmos SDK blockchain nodes with enterprise-grade features and security.
 
@@ -523,3 +523,7 @@ Genesis checksum validation now checks the downloaded genesis file before the en
 ### Compatibility note for 2.6.3
 
 With `bootstrap.genesis.checksum` configured, new genesis downloads are checked before becoming `genesis.json.downloaded`, and cached downloads are checked against the current digest on every download-helper invocation. A mismatched cache stops initialization and is preserved: verify the configured digest and cached file, then move the cache aside manually before retrying with the correct genesis. Empty-checksum behavior and the final `genesis.json` are unchanged.
+
+### Compatibility note for 2.6.4
+
+A restart now treats an existing `genesis.json` as initialized once `config.toml`, `app.toml`, and chain data are present. The init container no longer re-downloads genesis or reconfigures state sync on that restart. A first boot that only has `genesis.json.downloaded` still runs initialization.
