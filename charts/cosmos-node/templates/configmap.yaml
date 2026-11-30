@@ -446,7 +446,11 @@ data:
     }
     
     is_initialized() {
-        if [ -f "$CONFIG_DIR/genesis.json.downloaded" ] && \
+        # The entrypoint moves genesis.json.downloaded onto genesis.json.
+        # Requiring the pre-move name makes every later start re-download
+        # genesis and re-run state sync, so a dead genesis URL or RPC
+        # crash-loops a node that already has chain data.
+        if { [ -f "$CONFIG_DIR/genesis.json" ] || [ -f "$CONFIG_DIR/genesis.json.downloaded" ]; } && \
            [ -f "$CONFIG_DIR/config.toml" ] && \
            [ -f "$CONFIG_DIR/app.toml" ] && \
            [ -d "$DATA_DIR" ] && \
