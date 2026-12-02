@@ -1,7 +1,7 @@
 # Cosmos Node Helm Chart
 
 [![Artifact Hub](https://img.shields.io/endpoint?url=https://artifacthub.io/badge/repository/cosmos-node)](https://artifacthub.io/packages/search?repo=cosmos-node)
-[![Helm Chart Version](https://img.shields.io/badge/chart-2.6.3-blue)](https://github.com/nodeify-eth/helm-charts)
+[![Helm Chart Version](https://img.shields.io/badge/chart-2.6.4-blue)](https://github.com/nodeify-eth/helm-charts)
 
 A professional, production-ready Helm chart for deploying Cosmos SDK blockchain nodes with enterprise-grade features and security.
 
@@ -519,6 +519,10 @@ The chart metadata declares [Apache License 2.0](https://www.apache.org/licenses
 ### Compatibility note for 2.6.2
 
 Genesis checksum validation now checks the downloaded genesis file before the entrypoint moves it to `genesis.json`. Supply the raw SHA256 hex digest in `bootstrap.genesis.checksum`; leaving it empty continues to skip checksum validation. Bootstrap paths and initialization order are unchanged.
+
+### Compatibility note for 2.6.4
+
+Snapshot download no longer treats `data/priv_validator_state.json` as an existing chain, and skipping for that reason no longer writes `.snapshot_downloaded`. `gaiad init` creates that file on an empty node, so a failed snapshot used to be skipped on every later init. A download is retried until the snapshot flag exists or real chain data (`blockstore.db` or `application.db`) is present.
 
 ### Compatibility note for 2.6.3
 

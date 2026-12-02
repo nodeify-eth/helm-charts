@@ -182,6 +182,13 @@ data:
         fi
     }
     
+    # blockstore.db is CometBFT; application.db is the Cosmos SDK application store.
+    # Either may be a directory (goleveldb) or a file (pebbledb).
+    chain_data_present() {
+        [ -d "$DATA_DIR/blockstore.db" ] || [ -f "$DATA_DIR/blockstore.db" ] \
+            || [ -d "$DATA_DIR/application.db" ] || [ -f "$DATA_DIR/application.db" ]
+    }
+
     # Download and extract snapshot
     download_snapshot() {
         if [ "${SNAPSHOT_ENABLED:-false}" != "true" ]; then
@@ -195,12 +202,12 @@ data:
             return 0
         fi
         
-        # Check if data already exists
-        if [ -f "$DATA_DIR/priv_validator_state.json" ]; then
-            log "Blockchain data already exists, skipping snapshot" "$YELLOW"
-            # Create flag file to indicate snapshot process was completed (even if skipped)
-            touch "$SNAPSHOT_FLAG_FILE"
-            echo "$(date '+%Y-%m-%d %H:%M:%S') - Snapshot skipped due to existing data" > "$SNAPSHOT_FLAG_FILE"
+        # gaiad init writes data/priv_validator_state.json before any blocks exist.
+        # Treating that file as chain data skips the snapshot and records the flag,
+        # so a failed download is never retried. Only a block or application
+        # database means this volume already has chain data.
+        if chain_data_present; then
+            log "Chain data already present, skipping snapshot" "$YELLOW"
             return 0
         fi
         
