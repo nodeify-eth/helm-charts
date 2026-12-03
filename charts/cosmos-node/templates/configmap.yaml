@@ -406,13 +406,34 @@ data:
             log "Failed to get latest height from RPC" "$RED"
             return 1
         fi
+        # curl without --fail and jq -r both exit 0 when the body is an error
+        # object. jq then prints the literal null, and arithmetic aborts the
+        # shell before the explicit failure path above can run.
+        if ! printf '%s' "$latest_height" | grep -Eq '^[0-9]+$'; then
+            log "Failed to get latest height from RPC" "$RED"
+            return 1
+        fi
+        if ! printf '%s' "$height_offset" | grep -Eq '^[0-9]+$'; then
+            log "State sync trust height offset is not a number: $height_offset" "$RED"
+            return 1
+        fi
         
         local trust_height=$((latest_height - height_offset))
+        if [ "$trust_height" -le 0 ]; then
+            log "Trust height $trust_height is not positive (latest: $latest_height, offset: $height_offset)" "$RED"
+            return 1
+        fi
         log "Calculated trust height: $trust_height (latest: $latest_height, offset: $height_offset)" "$BLUE"
         
         log "Getting trust hash for height $trust_height..." "$BLUE"
         local trust_hash
         if ! trust_hash=$(curl -s "$rpc_server/block?height=$trust_height" | jq -r .result.block_id.hash 2>/dev/null); then
+            log "Failed to get trust hash from RPC" "$RED"
+            return 1
+        fi
+        # A missing block is also "null" with exit 0. Writing that enables
+        # state sync with an invalid hash, and the daemon then refuses to start.
+        if ! printf '%s' "$trust_hash" | grep -Eq '^[0-9A-Fa-f]{64}$'; then
             log "Failed to get trust hash from RPC" "$RED"
             return 1
         fi
