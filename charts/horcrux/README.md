@@ -1,10 +1,10 @@
 # horcrux
 
-![Version: 1.0.9](https://img.shields.io/badge/Version-1.0.9-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: v3.3.2](https://img.shields.io/badge/AppVersion-v3.3.2-informational?style=flat-square)
+![Version: 1.0.10](https://img.shields.io/badge/Version-1.0.10-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: v3.3.2](https://img.shields.io/badge/AppVersion-v3.3.2-informational?style=flat-square)
 
 A production-grade Helm chart for deploying Horcrux remote signer for Cosmos chains
 
-As of chart version 1.0.9, `persistence.enabled=false` fails rendering. Keep `persistence.enabled=true` (the default) and configure persistent storage to preserve validator signing state.
+As of chart version 1.0.9, `persistence.enabled=false` fails rendering. Keep `persistence.enabled=true` (the default) and configure persistent storage to preserve validator signing state. The Raft log is on that same volume (`/horcrux/raft`), so a pod restart does not delete it.
 
 **Homepage:** <https://github.com/strangelove-ventures/horcrux>
 
@@ -70,10 +70,10 @@ As of chart version 1.0.9, `persistence.enabled=false` fails rendering. Keep `pe
 | networkPolicy.enabled | bool | `false` | Enable network policies |
 | networkPolicy.ingress | list | `[]` | Ingress rules |
 | nodeSelector | object | `{}` | Node selector for pod assignment |
-| persistence | object | `{"accessMode":"ReadWriteOnce","annotations":{},"enabled":true,"size":"1Gi","storageClassName":""}` | Persistent volume configuration for state storage |
+| persistence | object | `{"accessMode":"ReadWriteOnce","annotations":{},"enabled":true,"size":"1Gi","storageClassName":""}` | Persistent volume configuration for signing state and the Raft log |
 | persistence.accessMode | string | `"ReadWriteOnce"` | Access mode |
 | persistence.annotations | object | `{}` | Annotations for PVCs |
-| persistence.enabled | bool | `true` | Enable persistent storage for validator state |
+| persistence.enabled | bool | `true` | Enable persistent storage for validator state and the Raft log |
 | persistence.size | string | `"1Gi"` | Storage size |
 | persistence.storageClassName | string | `""` | Storage class name (use "-" for default, "" for no storage class) |
 | podAnnotations | object | `{}` | Pod annotations |

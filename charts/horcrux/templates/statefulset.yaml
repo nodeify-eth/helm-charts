@@ -67,8 +67,12 @@ spec:
             echo "State already exists, skipping initialization"
           fi
           
-          # Create raft directory
-          mkdir -p /horcrux/raft
+          # Raft lives on the state volume. Horcrux opens $HOME/raft, and the
+          # home directory itself stays an emptyDir, so point that path at the
+          # durable directory. An emptyDir raft log is deleted on restart and
+          # the remaining members can lose quorum on the next OrderedReady roll.
+          mkdir -p /horcrux/state/raft
+          ln -sfn /horcrux/state/raft /horcrux-link/raft
           
           echo "Initialization complete for ordinal ${ORDINAL}"
         volumeMounts:
@@ -79,8 +83,8 @@ spec:
           mountPath: /horcrux/state
         - name: shard-files
           mountPath: /shard-files
-        - name: raft
-          mountPath: /horcrux/raft
+        - name: horcrux-home
+          mountPath: /horcrux-link
         {{- with .Values.securityContext }}
         securityContext:
           {{- toYaml . | nindent 10 }}
@@ -128,8 +132,8 @@ spec:
           subPath: ecies_keys.json
         - name: state
           mountPath: /horcrux/state
-        - name: raft
-          mountPath: /horcrux/raft
+        # /horcrux/raft is the symlink the init container wrote on horcrux-home.
+        # Do not mount a volume here; that would hide the link.
         {{- with .Values.extraVolumeMounts }}
           {{- toYaml . | nindent 8 }}
         {{- end }}
@@ -196,8 +200,6 @@ spec:
           {{- end }}
           {{- end }}
       - name: shard-files
-        emptyDir: {}
-      - name: raft
         emptyDir: {}
       - name: horcrux-home
         emptyDir: {}
