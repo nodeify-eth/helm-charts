@@ -48,6 +48,17 @@ class HorcruxPersistenceTest(unittest.TestCase):
                     for mount in container.get('volumeMounts', []):
                         self.assertIn(mount['name'], volumes)
                     self.assertIn({'name': 'state', 'mountPath': '/horcrux/state'}, container['volumeMounts'])
+                self.assertNotIn('raft', volumes)
+                home = next(volume for volume in pod['volumes'] if volume['name'] == 'horcrux-home')
+                self.assertIn('emptyDir', home)
+                horcrux = next(container for container in pod['containers'] if container['name'] == 'horcrux')
+                self.assertFalse(any(mount['mountPath'] == '/horcrux/raft' for mount in horcrux['volumeMounts']))
+                self.assertIn({'name': 'horcrux-home', 'mountPath': '/horcrux'}, horcrux['volumeMounts'])
+                init = next(container for container in pod['initContainers'] if container['name'] == 'init-state')
+                self.assertIn({'name': 'horcrux-home', 'mountPath': '/horcrux-link'}, init['volumeMounts'])
+                script = init['command'][-1]
+                self.assertIn('mkdir -p /horcrux/state/raft', script)
+                self.assertIn('ln -sfn /horcrux/state/raft /horcrux-link/raft', script)
 
 
 if __name__ == '__main__':

@@ -188,9 +188,9 @@ updateStrategy:
   type: RollingUpdate
   rollingUpdate: {}
 
-# -- Persistent volume configuration for state storage
+# -- Persistent volume configuration for signing state and the Raft log
 persistence:
-  # -- Enable persistent storage for validator state
+  # -- Enable persistent storage for validator state and the Raft log
   enabled: true
   # -- Storage class name (use "-" for default, "" for no storage class)
   storageClassName: ""
