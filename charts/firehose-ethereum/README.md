@@ -47,7 +47,7 @@ Connected install/upgrade preservation, denied lookup, actual external ownership
 | chunkMode.chunkConfig.workers | int | `4` | Number of workers to split block range across |
 | chunkMode.components.merger.config | object | `{"merger-delete-threads":100,"merger-time-between-store-lookups":"10s"}` | Merger node configuration |
 | chunkMode.components.merger.enabled | bool | `true` | Enable the Firehose merger node |
-| chunkMode.components.reader.config | object | `{"reader-node-blocks-chan-capacity":5000,"reader-node-firehose-plaintext":true,"reader-node-readiness-max-latency":"1200s"}` | Reader node configuration |
+| chunkMode.components.reader.config | object | `{"data-dir":"/app/firehose-data","reader-node-blocks-chan-capacity":5000,"reader-node-firehose-plaintext":true,"reader-node-readiness-max-latency":"1200s"}` | Reader node configuration |
 | chunkMode.components.reader.enabled | bool | `true` | Enable the Firehose reader node |
 | chunkMode.components.remoteFirehose.endpoint | string | `"https://firehose.example.com/ethereum"` | Firehose endpoint to fetch processed block data |
 | chunkMode.components.rpcPoller.endpoint | string | `"https://mainnet.infura.io/v3/YOUR_INFURA_PROJECT_ID"` | RPC endpoint to poll for blocks |
@@ -79,7 +79,8 @@ Connected install/upgrade preservation, denied lookup, actual external ownership
 | fullMode.components.merger.config.merger-time-between-store-lookups | string | `"10s"` | Merger node arguments |
 | fullMode.components.merger.enabled | bool | `true` | Enable the Firehose merger node |
 | fullMode.components.merger.replicas | int | `1` | Number of replicas for the merger node |
-| fullMode.components.reader.config.reader-node-arguments | string | `"--networkid=1 --ipcpath={data-dir}/reader/ipc --port=30302 --http --http.api=eth,net,web3 --http.port=8545 --http.addr=0.0.0.0 --http.vhosts=* --authrpc.port=8551 --authrpc.addr=0.0.0.0 --authrpc.vhosts=* --authrpc.jwtsecret=/jwt/jwt.hex --cache=8192 --syncmode=full --vmtrace=firehose"` |  |
+| fullMode.components.reader.config.data-dir | string | `"/app/firehose-data"` | Firehose data directory. This is the reader volume mount, so chain and block data survive a pod restart. |
+| fullMode.components.reader.config.reader-node-arguments | string | `"--networkid=1 --datadir={node-data-dir} --ipcpath={data-dir}/reader/ipc --port=30302 --http --http.api=eth,net,web3 --http.port=8545 --http.addr=0.0.0.0 --http.vhosts=* --authrpc.port=8551 --authrpc.addr=0.0.0.0 --authrpc.vhosts=* --authrpc.jwtsecret=/jwt/jwt.hex --cache=8192 --syncmode=full --vmtrace=firehose"` |  |
 | fullMode.components.reader.config.reader-node-blocks-chan-capacity | int | `5000` |  |
 | fullMode.components.reader.config.reader-node-firehose-plaintext | bool | `true` |  |
 | fullMode.components.reader.config.reader-node-path | string | `"/app/geth"` | Execution binary path |

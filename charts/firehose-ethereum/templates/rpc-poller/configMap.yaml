@@ -54,7 +54,7 @@ data:
         reader-node-stop-block-num: {{ $currentStop }}
         common-first-streamable-block: {{ $displayStart }}
         reader-node-path: fireeth
-        reader-node-arguments: "{{ printf "tools poller generic-evm %s %d --data-dir=/data" $ctx.Values.chunkMode.components.rpcPoller.endpoint $displayStart }}"
+        reader-node-arguments: "{{ printf "tools poller generic-evm %s %d --data-dir=/app/firehose-data" $ctx.Values.chunkMode.components.rpcPoller.endpoint $displayStart }}"
         {{- range $key, $val := $.Values.commonConfig }}
         {{ $key }}: {{ $val }}
         {{- end }}
