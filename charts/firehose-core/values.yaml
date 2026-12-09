@@ -199,9 +199,11 @@ fullMode:
         # prometheus.io/port: "9102"
 
       config:
+        # -- Firehose data directory. This is the reader volume mount, so chain and block data survive a pod restart.
+        data-dir: /app/firehose-data
         # -- Execution binary path
         reader-node-path: "/app/geth"
-        reader-node-arguments: "--networkid=1 --ipcpath={data-dir}/reader/ipc --port=30302 --http --http.api=eth,net,web3 --http.port=8545 --http.addr=0.0.0.0 --http.vhosts=* --authrpc.port=8551 --authrpc.addr=0.0.0.0 --authrpc.vhosts=* --authrpc.jwtsecret=/jwt/jwt.hex --cache=8192 --syncmode=full --vmtrace=firehose"
+        reader-node-arguments: "--networkid=1 --datadir={node-data-dir} --ipcpath={data-dir}/reader/ipc --port=30302 --http --http.api=eth,net,web3 --http.port=8545 --http.addr=0.0.0.0 --http.vhosts=* --authrpc.port=8551 --authrpc.addr=0.0.0.0 --authrpc.vhosts=* --authrpc.jwtsecret=/jwt/jwt.hex --cache=8192 --syncmode=full --vmtrace=firehose"
         reader-node-blocks-chan-capacity: 5000
         reader-node-readiness-max-latency: 1200s
         reader-node-firehose-plaintext: true
@@ -415,6 +417,7 @@ chunkMode:
       enabled: true
       # -- Reader node configuration
       config:
+        data-dir: /app/firehose-data
         reader-node-blocks-chan-capacity: 5000
         reader-node-readiness-max-latency: 1200s
         reader-node-firehose-plaintext: true
