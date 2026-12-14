@@ -43,8 +43,9 @@ spec:
       restartPolicy: Always
       containers:
         - name: firehose
-          image: {{ $.Values.image.repository }}:{{ default $.Chart.AppVersion $.Values.image.tag }}
-          imagePullPolicy: {{ $ctx.Values.image.pullPolicy }}
+          image: "{{ $values.components.rpcPoller.image.repository }}:{{ $values.components.rpcPoller.image.tag }}"
+          imagePullPolicy: {{ $values.components.rpcPoller.image.pullPolicy }}
+          command: ["fireeth"]
           args: ["start", "-c", "/config/chunk-{{ $i }}.yaml"]
           {{- include "firehose-ethereum.envVars" (dict "context" $ctx "component" $values.components.rpcPoller) | nindent 10 }}
           {{- with $values.components.rpcPoller.resources }}

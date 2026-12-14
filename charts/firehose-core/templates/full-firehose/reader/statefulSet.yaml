@@ -40,8 +40,9 @@ spec:
 {{ toYaml .Values.nodeSelector | indent 8 }}
       containers:
         - name: {{ $componentName }}
-          image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
-          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          image: "{{ $values.components.reader.image.repository }}:{{ $values.components.reader.image.tag }}"
+          imagePullPolicy: {{ $values.components.reader.image.pullPolicy }}
+          command: ["fireeth"]
           args: ["start", "-c", "/config/config.yaml"]
           {{- include "firehose-ethereum.envVars" (dict "context" . "component" $values.components.reader) | nindent 10 }}
           {{- with $values.components.reader.resources }}
