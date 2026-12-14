@@ -5,7 +5,7 @@ nameOverride: ""
 fullnameOverride: ""
 
 image:
-  # -- Image for Firehose
+  # -- firecore image for merger, relayer, gRPC, indexer, and substreams. The reader and RPC poller use their own images; this one does not contain geth or fireeth.
   repository: ghcr.io/streamingfast/firehose-core
   pullPolicy: IfNotPresent
   # -- Overrides the image tag
@@ -156,6 +156,12 @@ fullMode:
       enabled: true
       # -- Number of replicas for the reader node
       replicas: 1
+
+      # -- Reader image. fireeth supervises geth, and geth is at /app/geth. The chart image only ships firecore, so a reader on that image cannot start the chain.
+      image:
+        repository: ghcr.io/streamingfast/go-ethereum
+        pullPolicy: IfNotPresent
+        tag: "geth-v1.16.9-fh3.0"
 
       # -- Extra environment variables for reader component
       extraEnvs: []
@@ -348,7 +354,13 @@ chunkMode:
     rpcPoller:
       # -- RPC endpoint to poll for blocks
       endpoint: "https://mainnet.infura.io/v3/YOUR_INFURA_PROJECT_ID"
-      
+
+      # -- Poller image. The supervisor and reader-node-path are fireeth; generic-evm polling is not in firecore.
+      image:
+        repository: ghcr.io/streamingfast/firehose-ethereum
+        pullPolicy: IfNotPresent
+        tag: "v2.25.0"
+
       # -- Extra environment variables for rpcPoller component
       extraEnvs: []
       # - name: CUSTOM_VAR
