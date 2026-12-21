@@ -260,7 +260,7 @@ fullMode:
     indexer:
       # -- Enable the Firehose indexer node
       enabled: true
-      # -- Number of replicas for the relayer node
+      # -- Number of replicas for the indexer node
       replicas: 1
 
       # -- Extra environment variables for indexer component
