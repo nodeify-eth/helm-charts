@@ -70,7 +70,7 @@ Connected install/upgrade preservation, denied lookup, actual external ownership
 | fullMode.components.grpc.replicas | int | `1` | Number of replicas for the gRPC server |
 | fullMode.components.indexer.config.log-to-file | bool | `false` | Indexer arguments |
 | fullMode.components.indexer.enabled | bool | `true` | Enable the Firehose indexer node |
-| fullMode.components.indexer.replicas | int | `1` | Number of replicas for the relayer node |
+| fullMode.components.indexer.replicas | int | `1` | Number of replicas for the indexer node |
 | fullMode.components.lighthouse.checkpointSyncUrl | string | `"https://sync-mainnet.beaconcha.in"` | Checkpoint sync URL for faster initial sync |
 | fullMode.components.lighthouse.enabled | bool | `true` | Enable Lighthouse for beacon chain synchronization |
 | fullMode.components.lighthouse.network | string | `"mainnet"` | Ethereum network (mainnet, goerli, sepolia, holesky) |
