@@ -76,7 +76,7 @@ fullMode:
       image:
         repository: sigp/lighthouse
         pullPolicy: IfNotPresent
-        tag: "v8.3.3"
+        tag: "v9.0.0"
 
       # -- Lighthouse beacon node configuration
       config:
