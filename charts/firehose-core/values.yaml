@@ -46,6 +46,7 @@ fullMode:
       size: 400Gi
     readerNode:
       size: 4Ti
+    # -- StorageClass for reader and lighthouse claims. Empty uses the cluster default.
     storageClass: ""
 
   # Component-specific configurations for full mode
@@ -334,6 +335,7 @@ chunkMode:
   storage:
     readerNode:
       size: 50Mi
+    # -- StorageClass for chunk worker claims. Empty uses the cluster default.
     storageClass: ""
 
   chunkConfig:

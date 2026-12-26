@@ -21,7 +21,9 @@ spec:
         name: storage
       spec:
         accessModes: ["ReadWriteOnce"]
-        storageClassName: {{ $values.storage.storageClass | quote }}
+        {{- with $values.storage.storageClass }}
+        storageClassName: {{ . | quote }}
+        {{- end }}
         resources:
           requests:
             storage: {{ $values.storage.readerNode.size | quote }}
