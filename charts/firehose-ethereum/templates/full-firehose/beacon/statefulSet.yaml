@@ -20,7 +20,9 @@ spec:
         name: storage
       spec:
         accessModes: ["ReadWriteOnce"]
-        storageClassName: {{ $.Values.fullMode.storage.storageClass | quote }}
+        {{- with $.Values.fullMode.storage.storageClass }}
+        storageClassName: {{ . | quote }}
+        {{- end }}
         resources:
           requests:
             storage: {{ $.Values.fullMode.storage.lighthouse.size | quote }}
