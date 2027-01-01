@@ -15,9 +15,11 @@ data:
       args:
         - substreams-tier1
       flags:
-{{- range $key, $val := $.Values.commonConfig }}
-        {{ $key }}: {{ $val | quote }}
+{{- $liveDefault := "" }}
+{{- if $values.components.relayer.enabled }}
+{{- $liveDefault = include "firehose.relayerLiveAddr" $ }}
 {{- end }}
+{{- include "firehose.commonFlags" (dict "root" $ "liveDefault" $liveDefault) | nindent 8 }}
 {{- range $key, $val := $values.components.substreams.config }}
         {{ $key }}: {{ $val | quote }}
 {{- end }}

@@ -16,9 +16,7 @@ data:
         - relayer
       flags:
         relayer-source: {{ printf "%s-firehose-reader-svc:10010" .Release.Name }}
-{{- range $key, $val := $.Values.commonConfig }}
-        {{ $key }}: {{ $val | quote }}
-{{- end }}
+{{- include "firehose.commonFlags" (dict "root" $) | nindent 8 }}
 {{- range $key, $val := $values.components.relayer.config }}
         {{ $key }}: {{ $val | quote }}
 {{- end }}

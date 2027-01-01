@@ -122,3 +122,36 @@ env:
   {{- end }}
 {{- end }}
 {{- end }}
+
+{{/*
+Emit common Firehose flags. Empty strings are omitted so Firehose keeps the
+binary defaults. An empty store URL otherwise overrides those defaults and
+opens a local store on the process working directory.
+
+When liveDefault is set and common-live-blocks-addr is empty, use that address
+so gRPC consumers reach the relayer Service instead of localhost.
+*/}}
+{{- define "firehose.commonFlags" -}}
+{{- $liveDefault := .liveDefault | default "" | toString -}}
+{{- $quote := true -}}
+{{- if hasKey . "quote" -}}
+{{- $quote = .quote -}}
+{{- end -}}
+{{- range $key, $val := .root.Values.commonConfig }}
+{{- $rendered := $val }}
+{{- if and (eq $key "common-live-blocks-addr") (or (not $val) (eq ($val | toString) "")) }}
+{{- $rendered = $liveDefault }}
+{{- end }}
+{{- if not (and (kindIs "string" $rendered) (eq ($rendered | toString) "")) }}
+{{- if $quote }}
+{{ $key }}: {{ $rendered | quote }}
+{{- else }}
+{{ $key }}: {{ $rendered }}
+{{- end }}
+{{- end }}
+{{- end }}
+{{- end }}
+
+{{- define "firehose.relayerLiveAddr" -}}
+{{- printf "%s-firehose-relayer-svc:10014" .Release.Name -}}
+{{- end }}

@@ -54,9 +54,7 @@ data:
         reader-node-stop-block-num: {{ $currentStop }}
         common-first-streamable-block: {{ $displayStart }}
         reader-node-firehose-endpoint: {{ $values.components.remoteFirehose.endpoint }}
-        {{- range $key, $val := $.Values.commonConfig }}
-        {{ $key }}: {{ $val }}
-        {{- end }}
+        {{- include "firehose.commonFlags" (dict "root" $ "quote" false) | nindent 8 }}
         {{- range $key, $val := $.Values.chunkMode.components.reader.config }}
         {{ $key }}: {{ $val }}
         {{- end }}
