@@ -19,7 +19,10 @@ imagePullSecrets: []
 s3CredentialsSecret: []
 
 
-commonConfig: 
+commonConfig:
+  # Empty store URLs and live-blocks address are omitted from rendered configs
+  # so Firehose keeps its binary defaults. Full-mode gRPC fills an empty live
+  # address with the relayer Service.
   common-live-blocks-addr: ""
   common-merged-blocks-store-url: ""
   common-one-block-store-url: ""

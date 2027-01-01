@@ -15,9 +15,7 @@ data:
       args:
         - reader-node
       flags:
-{{- range $key, $val := $.Values.commonConfig }}
-        {{ $key }}: {{ $val | quote }}
-{{- end }}
+{{- include "firehose.commonFlags" (dict "root" $) | nindent 8 }}
 {{- range $key, $val := $values.components.reader.config }}
         {{ $key }}: {{ $val | quote }}
 {{- end }}
